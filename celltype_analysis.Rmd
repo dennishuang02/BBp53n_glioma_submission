@@ -1,0 +1,321 @@
+---
+title: "R Notebook"
+output: html_notebook
+editor_options: 
+  chunk_output_type: console
+---
+
+
+```{r}
+library(Seurat)
+library(ggplot2)
+library(dplyr)
+library(RColorBrewer)
+```
+
+```{r}
+setwd("C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/")
+
+nBrain <- Read10X(data.dir = "filtered_cellranger_output//10X_5KadultMouse/5k_mouse_brain_CNIK_3pv3_raw_feature_bc_matrix/")
+nBrain_seurat <- CreateSeuratObject(counts = nBrain, project = "normal Brain", min.features = 150)
+nBrain_seurat[["percent.mt"]] <- PercentageFeatureSet(nBrain_seurat, pattern = "^mt-")
+nBrain_subset <- subset(nBrain_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000 & percent.mt < 10)
+nBrain_subset <- subset(nBrain_subset, cells = sample(names(nBrain_subset$orig.ident), size = 5000))
+
+Early_L2 <- Read10X(data.dir = "filtered_cellranger_output/Early-stage L2/")
+Early_L2_seurat <- CreateSeuratObject(counts = Early_L2, project = "E1", min.features = 150)
+Early_L2_seurat[["percent.mt"]] <- PercentageFeatureSet(Early_L2_seurat, pattern = "^mt-")
+Early_L2_subset <- subset(Early_L2_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Early_R2L3 <- Read10X(data.dir = "filtered_cellranger_output/Early-stage R2L3/")
+Early_R2L3_seurat <- CreateSeuratObject(counts = Early_R2L3, project = "E2", min.features = 150)
+Early_R2L3_seurat[["percent.mt"]] <- PercentageFeatureSet(Early_R2L3_seurat, pattern = "^mt-")
+Early_R2L3_subset <- subset(Early_R2L3_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Early_R2L5 <- Read10X(data.dir = "filtered_cellranger_output/Early-stage R2L5/")
+Early_R2L5_seurat <- CreateSeuratObject(counts = Early_R2L5, project = "E3", min.features = 150)
+Early_R2L5_seurat[["percent.mt"]] <- PercentageFeatureSet(Early_R2L5_seurat, pattern = "^mt-")
+Early_R2L5_subset <- subset(Early_R2L5_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Late_L3 <- Read10X(data.dir = "filtered_cellranger_output/Late-stage L3/")
+Late_L3_seurat <- CreateSeuratObject(counts = Late_L3, project = "L1", min.features = 150)
+Late_L3_seurat[["percent.mt"]] <- PercentageFeatureSet(Late_L3_seurat, pattern = "^mt-")
+Late_L3_subset <- subset(Late_L3_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Late_L5 <- Read10X(data.dir = "filtered_cellranger_output/Late-stage L5/")
+Late_L5_seurat <- CreateSeuratObject(counts = Late_L5, project = "L2", min.features = 150)
+Late_L5_seurat[["percent.mt"]] <- PercentageFeatureSet(Late_L5_seurat, pattern = "^mt-")
+Late_L5_subset <- subset(Late_L5_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Late_R2L2 <- Read10X(data.dir = "filtered_cellranger_output/Late-stage R2L2/")
+Late_R2L2_seurat <- CreateSeuratObject(counts = Late_R2L2, project = "L3", min.features = 150)
+Late_R2L2_seurat[["percent.mt"]] <- PercentageFeatureSet(Late_R2L2_seurat, pattern = "^mt-")
+Late_R2L2_subset <- subset(Late_R2L2_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+```
+
+```{r}
+remove(Early_L2)
+remove(Early_L2_seurat)
+remove(Early_R2L3)
+remove(Early_R2L3_seurat)
+remove(Early_R2L5)
+remove(Early_R2L5_seurat)
+
+remove(nBrain)
+remove(nBrain_seurat)
+
+remove(Late_L3)
+remove(Late_L3_seurat)
+remove(Late_L5)
+remove(Late_L5_seurat)
+remove(Late_R2L2)
+remove(Late_R2L2_seurat)
+```
+
+
+```{r}
+Tumors.merged <- merge(x = Early_R2L3_subset, 
+                       y = c(Early_R2L5_subset, Early_L2_subset,
+                             Late_L3_subset, Late_L5_subset, Late_R2L2_subset),
+                       add.cell.ids = c("Early_R2L3", "Early_R2L5", "Early_L2",
+                                        "Late_L3", "Late_L5", "Late_R2L2"),
+                       project = "BBp53n Tumors")
+
+Tumors.merged@meta.data$tissue <- "NA"
+
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "E1", ]$tissue <- "Early-Tumors"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "E2", ]$tissue <- "Early-Tumors"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "E3", ]$tissue <- "Early-Tumors"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "L1", ]$tissue <- "Late-Tumors"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "L2", ]$tissue <- "Late-Tumors"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "L3", ]$tissue <- "Late-Tumors"
+#Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "normal Brain", ]$tissue <- "normal-tissue"
+
+
+
+#Late_L2.merged[["RNA"]] <- split(Late_L2.merged[["RNA"]], f = Late_L2.merged$tissue)
+#Late_L2.merged
+table(Tumors.merged$orig.ident)
+```
+
+```{r}
+res <- 1.0
+ndims <- 20
+vars.reg <- c('nCount_RNA')
+
+Tumors.merged <- NormalizeData(Tumors.merged, normalization.method = "LogNormalize", scale.factor = 1000)
+Tumors.merged <- FindVariableFeatures(Tumors.merged, selection.method = "vst", nfeatures = 3000)
+
+hvg <- VariableFeatures(Tumors.merged)
+var_regex = 'Rik$|^mt|^Gm' # remove pseudo, predicted, mitochondria genes from clustering analysis
+hvg = grep(var_regex, hvg, invert = T, value=T)
+```
+
+
+
+```{r}
+Tumors.merged %<>%
+  ScaleData(vars.to.regress = vars.reg) %>%
+  RunPCA(features = hvg, npcs = 50) %>%
+  FindNeighbors(dims = 1:ndims) %>%
+  FindClusters(resolution = res) %>%
+  RunUMAP(dims = 1:ndims, reduction = "pca", n.neighbors = 200)
+
+DimHeatmap(Tumors.merged, dims = 1:9, cells = 500, balanced = T)
+
+DimPlot(Tumors.merged, reduction = "umap", group.by = "orig.ident", label = TRUE, label.box = FALSE, raster = FALSE) +
+  ggtitle("Tumors merged") +
+  theme_bw(base_size = 10)
+
+Tumors.merged <- IntegrateLayers(object = Tumors.merged, 
+                                   method = RPCAIntegration,
+                                   orig.reduction = "pca", 
+                                   new.reduction = "rpca",
+                                   verbose = TRUE)
+
+Tumors.merged <- FindNeighbors(Tumors.merged, reduction = "rpca", dims = 1:20)
+Tumors.merged <- FindClusters(Tumors.merged, resolution = 1)
+Tumors.merged <- RunUMAP(Tumors.merged, reduction = "rpca", dims = 1:20, n.neighbors = 100)
+
+DimPlot(Tumors.merged, reduction = "umap", group.by = "tissue", label = TRUE, label.box = TRUE, raster = FALSE, pt.size = 0.5, alpha = 0.1, cols = c("#F8766D", "#00BF7D")) +
+  ggtitle("") +
+  theme_bw(base_size = 15)
+
+```
+
+Feature Plots for OPC-like and glioma markers
+```{r}
+library(viridis)
+
+
+FeaturePlot(Tumors.merged, features = c("Top2a"), reduction = "umap", label = FALSE, order = TRUE, pt.size = 0.5) &
+  scale_colour_viridis(option = "magma")
+
+FeaturePlot(Tumors.merged, features = c("Myc"), reduction = "umap", label = FALSE, order = TRUE, pt.size = 0.5) &
+  scale_colour_viridis(option = "magma")
+
+#FeaturePlot(Tumors.merged, features = c("Ppp1r14b"), reduction = "umap", label = FALSE, order = TRUE, pt.size = 1.0) &
+  scale_colour_viridis(option = "magma")
+
+FeaturePlot(Tumors.merged, features = c("Sox2"), reduction = "umap", label = FALSE, order = TRUE, pt.size = 1.0) &
+  scale_colour_viridis(option = "magma")
+
+```
+
+Find Markers
+```{r}
+Tumors.merged[["joined"]] <- JoinLayers(Tumors.merged[["RNA"]])
+DefaultAssay(Tumors.merged) <- "joined"
+markers_df <- FindAllMarkers(Tumors.merged,
+                             logfc.threshold = 0.1,
+                             min.pct = 0.01,
+                             only.pos = FALSE)
+```
+
+
+
+Cell Annotation by Azimuth
+```{r}
+library(future)
+library(Azimuth)
+plan("multicore", workers = 4)
+options(future.globals.maxSize = 8000 * 1024^4)
+Tumors.merged <- RunAzimuth(Tumors.merged, reference = "mousecortexref", )
+
+#Idents(Tumors.Tumors.merged) <- "predicted.subclass"
+DimPlot(Tumors.merged, group.by = "predicted.class", label = TRUE, label.box = TRUE) &
+  ggtitle("Tumors.merged Neuron Annotation")
+
+DimPlot(Tumors.merged, group.by = "predicted.subclass", label = TRUE, label.box = FALSE) &
+  ggtitle("Tumors.merged CNS Annotation")
+
+```
+
+Module scoring
+```{r}
+gene_sets <- read.csv("C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/Genesets/all_genesets.csv", na.strings = "none")
+
+for (x in 1:length(colnames(gene_sets))) {
+  Tumors.merged <- AddModuleScore(Tumors.merged, assay = "joined", features = list(gene_sets[gene_sets[,x] != "", x]),name = colnames(gene_sets)[x])
+}
+
+FeaturePlot(Tumors.merged, features = c("OPC1"), reduction = "umap", split.by = "tissue", label = TRUE, order = TRUE, pt.size = 1.0)&
+  scale_colour_gradientn(colours = rev(brewer.pal(n = 11, name = "RdYlBu")))
+
+FeaturePlot(Tumors.merged, features = c("OL1"), reduction = "umap", split.by = "tissue", label = TRUE, order = TRUE, pt.size = 1.0)&
+  scale_colour_gradientn(colours = rev(brewer.pal(n = 11, name = "RdYlBu")))
+
+FeaturePlot(Tumors.merged, features = c("ASTROCYTE1"), reduction = "umap", split.by = "tissue", label = TRUE, order = TRUE, pt.size = 1.0)&
+  scale_colour_gradientn(colours = rev(brewer.pal(n = 11, name = "RdYlBu")))
+
+FeaturePlot(Tumors.merged, features = c("MICROGLIA1"), reduction = "umap", split.by = "tissue", label = TRUE, order = TRUE, pt.size = 1.0)&
+  scale_colour_gradientn(colours = rev(brewer.pal(n = 11, name = "RdYlBu")))
+
+FeaturePlot(Tumors.merged, features = c("ENDOTHELIAL1"), reduction = "umap", split.by = "tissue", label = TRUE, order = TRUE, pt.size = 1.0)&
+  scale_colour_gradientn(colours = rev(brewer.pal(n = 11, name = "RdYlBu")))
+
+FeaturePlot(Tumors.merged, features = c("NEURON1"), reduction = "umap", split.by = "tissue", label = TRUE, order = TRUE, pt.size = 1.0)&
+  scale_colour_gradientn(colours = rev(brewer.pal(n = 11, name = "RdYlBu")))
+
+```
+
+
+
+Normal brain dataset
+```{r}
+res <- 0.5
+ndims <- 20
+vars.reg <- c('nCount_RNA')
+
+nBrain_subset %<>%
+  NormalizeData(normalization.method = "LogNormalize", scale.factor = 1000) %>%
+  FindVariableFeatures(selection.method = "vst", nfeatures = 3000) %>%
+  ScaleData(vars.to.regress = "nCount_RNA") %>%
+  RunPCA(npcs = 50) %>%
+  FindNeighbors(dims = 1:ndims) %>%
+  FindClusters(resolution = res) %>%
+  RunUMAP(dims = 1:ndims, reduction = "pca", n.neighbors = 200)
+
+gene_sets <- read.csv("C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/Genesets/all_genesets.csv", na.strings = "none")
+
+for (x in 1:length(colnames(gene_sets))) {
+  nBrain_subset <- AddModuleScore(nBrain_subset, assay = "RNA", features = list(gene_sets[gene_sets[,x] != "", x]),name = colnames(gene_sets)[x])
+}
+library(viridis)
+DimPlot(nBrain_subset, reduction = "umap", label = TRUE, label.box = FALSE, raster = FALSE) +
+  ggtitle("Normal Brain") +
+  theme_bw(base_size = 10)
+
+```
+
+Label metadata
+```{r}
+nBrain_subset@meta.data$celltype <- "Neuron"
+
+nBrain_subset@meta.data[nBrain_subset@meta.data$seurat_clusters == 1, ]$celltype <- "Oligo"
+nBrain_subset@meta.data[nBrain_subset@meta.data$seurat_clusters == 2, ]$celltype <- "Astro"
+nBrain_subset@meta.data[nBrain_subset@meta.data$seurat_clusters == 9, ]$celltype <- "Microglia"
+nBrain_subset@meta.data[nBrain_subset@meta.data$seurat_clusters == 13, ]$celltype <- "OPC"
+nBrain_subset@meta.data[nBrain_subset@meta.data$seurat_clusters == 15, ]$celltype <- "Endo"
+nBrain_subset@meta.data[nBrain_subset@meta.data$seurat_clusters == 17, ]$celltype <- "Other"
+```
+
+
+
+```{r}
+library(pals)
+
+Glut_neurons <- rownames(nBrain_subset@meta.data[nBrain_subset@meta.data$predicted.subclass %in% c("L2/3 IT", "L5 ET", "L5 IT", "L5/6 NP", "L6 CT", "L6 IT", "L6 IT Car3","L6b"), ])
+
+GABA_neurons <- rownames(nBrain_subset@meta.data[nBrain_subset@meta.data$predicted.subclass %in% c("Lamp5", "Meis2", "Pvalb", "Sncg", "Sst", "Sst Chodl", "Vip"), ])
+
+nBrain_subset@meta.data$celltype <- nBrain_subset@meta.data$predicted.subclass
+
+nBrain_subset@meta.data[Glut_neurons, ]$celltype <- "Glutamatergic Neuron"
+nBrain_subset@meta.data[GABA_neurons, ]$celltype <- "GABAergic Neuron"
+
+nBrain_subset@meta.data[rownames(filter(nBrain_subset@meta.data, predicted.subclass.score <= 0.75 & mapping.score <= 0.75 & OPC1 >= median(nBrain_subset@meta.data$OPC1))), ]$celltype <- "OPC-like"
+
+DimPlot(nBrain_subset, reduction = "umap", group.by = "celltype", label = FALSE, label.box = FALSE, raster = FALSE) +
+  ggtitle("Normal Brain") +
+  theme_bw(base_size = 10) +
+  scale_colour_manual(values = glasbey())
+```
+
+```{r}
+gene_sigs <- colnames(Tumors.merged@meta.data)[17:38]
+
+Glut_neurons <- rownames(Tumors.merged@meta.data[Tumors.merged@meta.data$predicted.subclass %in% c("L2/3 IT", "L5 ET", "L5 IT", "L5/6 NP", "L6 CT", "L6 IT", "L6 IT Car3","L6b"), ])
+
+GABA_neurons <- rownames(Tumors.merged@meta.data[Tumors.merged@meta.data$predicted.subclass %in% c("Lamp5", "Meis2", "Pvalb", "Sncg", "Sst", "Sst Chodl", "Vip"), ])
+
+Tumors.merged@meta.data$celltype <- Tumors.merged@meta.data$predicted.subclass
+
+Tumors.merged@meta.data[Glut_neurons, ]$celltype <- "Glutamatergic Neuron"
+Tumors.merged@meta.data[GABA_neurons, ]$celltype <- "GABAergic Neuron"
+
+Tumors.merged@meta.data[rownames(filter(Tumors.merged@meta.data, predicted.subclass.score <= 0.75 & mapping.score <= 0.75 & OPC1 >= quantile(Tumors.merged@meta.data$OPC1)[2])), ]$celltype <- "OPC-like"
+
+
+DimPlot(Tumors.merged, reduction = "umap", group.by = "celltype", label = TRUE, label.box = FALSE, raster = FALSE, pt.size = 1) +
+  ggtitle("Tumors merged") +
+  theme_bw(base_size = 10) +
+  scale_colour_manual(values = glasbey())
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,113 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+Dependent on the seurat subsets of early and late samples made in celltype_analysis.rmd
+Early and late metadatas are data.frames of OPC-like only subsets
+
+DiffExp by biological replicate
+```{r}
+Early_L2_normalCells <- names(Early_L2_subset$orig.ident)[!names(Early_L2_subset$orig.ident) %in% Early_metadata[Early_metadata$orig.ident == "Early_L2",]$cellnames]
+Early_L2_OPClike <- Early_metadata[Early_metadata$orig.ident == "Early_L2",]$cellnames
+
+Early_R2L3_normalCells <- names(Early_R2L3_subset$orig.ident)[!names(Early_R2L3_subset$orig.ident) %in% Early_metadata[Early_metadata$orig.ident == "Early_R2L3",]$cellnames]
+Early_R2L3_OPClike <- Early_metadata[Early_metadata$orig.ident == "Early_R2L3",]$cellnames
+
+Early_R2L5_normalCells <- names(Early_R2L5_subset$orig.ident)[!names(Early_R2L5_subset$orig.ident) %in% Early_metadata[Early_metadata$orig.ident == "Early_R2L5",]$cellnames]
+Early_R2L5_OPClike <- Early_metadata[Early_metadata$orig.ident == "Early_R2L5",]$cellnames
+
+Late_L3_normalCells <- names(Late_L3_subset$orig.ident)[!names(Late_L3_subset$orig.ident) %in% Late_metadata[Late_metadata$orig.ident == "Late_L3",]$cellnames]
+Late_L3_OPClike <- Late_metadata[Late_metadata$orig.ident == "Late_L3",]$cellnames
+
+Late_L5_normalCells <- names(Late_L5_subset$orig.ident)[!names(Late_L5_subset$orig.ident) %in% Late_metadata[Late_metadata$orig.ident == "Late_L5",]$cellnames]
+Late_L5_OPClike <- Late_metadata[Late_metadata$orig.ident == "Late_L5",]$cellnames
+
+Late_R2L2_normalCells <- names(Late_R2L2_subset$orig.ident)[!names(Late_R2L2_subset$orig.ident) %in% Late_metadata[Late_metadata$orig.ident == "Late_R2L2",]$cellnames]
+Late_R2L2_OPClike <- Late_metadata[Late_metadata$orig.ident == "Late_R2L2",]$cellnames
+
+
+E1_OPClike_subset <- subset(Early_L2_subset, cells = Early_L2_OPClike)
+E2_OPClike_subset <- subset(Early_R2L3_subset, cells = Early_R2L3_OPClike)
+E3_OPClike_subset <- subset(Early_R2L5_subset, cells = Early_R2L5_OPClike)
+
+L1_OPClike_subset <- subset(Late_L3_subset, cells = Late_L3_OPClike)
+L2_OPClike_subset <- subset(Late_L5_subset, cells = Late_L5_OPClike)
+L3_OPClike_subset <- subset(Late_R2L2_subset, cells = Late_R2L2_OPClike)
+
+E1_normal_subset <- subset(Early_L2_subset, cells = Early_L2_normalCells)
+E2_normal_subset <- subset(Early_R2L3_subset, cells = Early_R2L3_normalCells)
+E3_normal_subset <- subset(Early_R2L5_subset, cells = Early_R2L5_normalCells)
+
+L1_normal_subset <- subset(Late_L3_subset, cells = Late_L3_normalCells)
+L2_normal_subset <- subset(Late_L5_subset, cells = Late_L5_normalCells)
+L3_normal_subset <- subset(Late_R2L2_subset, cells = Late_R2L2_normalCells)
+
+gene_order <- rownames(E1_OPClike_subset[["RNA"]]$counts)
+
+OPClike_bulk_counts <- data.frame(Genes = names(rowSums(E1_OPClike_subset[["RNA"]]$counts)),
+                                  E1_OPClike = rowSums(E1_OPClike_subset[["RNA"]]$counts[gene_order,]),
+                                  E2_OPClike = rowSums(E2_OPClike_subset[["RNA"]]$counts[gene_order,]),
+                                  E3_OPClike = rowSums(E2_OPClike_subset[["RNA"]]$counts[gene_order,]),
+                                  L1_OPClike = rowSums(L1_OPClike_subset[["RNA"]]$counts[gene_order,]),
+                                  L2_OPClike = rowSums(L2_OPClike_subset[["RNA"]]$counts[gene_order,]),
+                                  L3_OPClike = rowSums(L3_OPClike_subset[["RNA"]]$counts[gene_order,]))
+
+normal_bulk_counts <- data.frame(Genes = names(rowSums(E1_normal_subset[["RNA"]]$counts)),
+                                  E1_normal = rowSums(E1_normal_subset[["RNA"]]$counts[gene_order,]),
+                                  E2_normal = rowSums(E2_normal_subset[["RNA"]]$counts[gene_order,]),
+                                  E3_normal = rowSums(E2_normal_subset[["RNA"]]$counts[gene_order,]),
+                                  L1_normal = rowSums(L1_normal_subset[["RNA"]]$counts[gene_order,]),
+                                  L2_normal = rowSums(L2_normal_subset[["RNA"]]$counts[gene_order,]),
+                                  L3_normal = rowSums(L3_normal_subset[["RNA"]]$counts[gene_order,]))
+ 
+bulk_Counts <- left_join(normal_bulk_counts, OPClike_bulk_counts, by = "Genes", keep = TRUE)
+
+rownames(bulk_Counts) <- bulk_Counts$Genes.x
+
+bulk_Counts <- bulk_Counts[, -c(1,8)]
+
+```
+
+
+
+```{r}
+library(edgeR)
+d0 <- DGEList(bulk_Counts)
+d0 <- calcNormFactors(d0)
+d0
+cutoff <- 1
+drop <- which(apply(cpm(d0), 1, max) < cutoff)
+d <- d0[-drop,]
+dim(d)
+group <- c(rep("Normalcells", 6), rep("OPClikecells", 6))
+factor(group)
+d$samples$group <- group
+plotMDS(d, col = as.numeric(group))
+
+mm <- model.matrix(~0+group)
+y <- voom(d, mm, plot = T)
+
+fit <- lmFit(y, mm)
+head(coef(fit))
+
+contr <- makeContrasts(groupOPClikecells - groupNormalcells, levels = colnames(coef(fit)))
+contr
+
+tmp <- contrasts.fit(fit, contr)
+tmp <- eBayes(tmp)
+
+diff.table <- topTable(tmp, sort.by = "P", n = Inf)
+write.csv(diff.table, file = "C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/ThirdReview/OPClikeVSEverything_04092026.csv")
+
+```
+
+
+
+
+
+
+
+
+
+

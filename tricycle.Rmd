@@ -1,0 +1,232 @@
+---
+title: "R Notebook"
+output: html_notebook
+editor_options: 
+  chunk_output_type: console
+---
+
+
+```{r}
+library(Seurat)
+
+library(dplyr)
+
+library(ggplot2)
+
+library(RColorBrewer)
+
+library(tricycle)
+
+```
+
+
+import tumor cell metadata from previous Early and Late sample analysis
+
+```{r}
+setwd("C:/Users/denni/OneDrive/Desktop/Bioinformatics Work/BBp53n scRNAseq/")
+
+Early_L2 <- Read10X(data.dir = "filtered_cellranger_output/Early-stage L2/")
+Early_L2_seurat <- CreateSeuratObject(counts = Early_L2, project = "Early_L2", min.features = 150)
+Early_L2_seurat[["percent.mt"]] <- PercentageFeatureSet(Early_L2_seurat, pattern = "^mt-")
+Early_L2_subset <- subset(Early_L2_seurat, cells = dplyr::filter(Early_metadata, sample == "L2")$cellnames)
+#Early_L2_subset <- subset(Early_L2_subset, subset = nCount_RNA >= 2000)
+
+Early_R2L3 <- Read10X(data.dir = "filtered_cellranger_output/Early-stage R2L3/")
+Early_R2L3_seurat <- CreateSeuratObject(counts = Early_R2L3, project = "Early_R2L3", min.features = 150)
+Early_R2L3_seurat[["percent.mt"]] <- PercentageFeatureSet(Early_R2L3_seurat, pattern = "^mt-")
+Early_R2L3_subset <- subset(Early_R2L3_seurat, cells = dplyr::filter(Early_metadata, sample == "R2L3")$cellnames)
+#Early_R2L3_subset <- subset(Early_R2L3_subset, subset = nCount_RNA >= 2000)
+
+Early_R2L5 <- Read10X(data.dir = "filtered_cellranger_output/Early-stage R2L5/")
+Early_R2L5_seurat <- CreateSeuratObject(counts = Early_R2L5, project = "Early_R2L5", min.features = 150)
+Early_R2L5_seurat[["percent.mt"]] <- PercentageFeatureSet(Early_R2L5_seurat, pattern = "^mt-")
+Early_R2L5_subset <- subset(Early_R2L5_seurat, cells = dplyr::filter(Early_metadata, sample == "R2L5")$cellnames)
+#Early_R2L5_subset <- subset(Early_R2L5_subset, subset = nCount_RNA >= 2000)
+
+Late_L3 <- Read10X(data.dir = "filtered_cellranger_output/Late-stage L3/")
+Late_L3_seurat <- CreateSeuratObject(counts = Late_L3, project = "Late_L3", min.features = 150)
+Late_L3_seurat[["percent.mt"]] <- PercentageFeatureSet(Late_L3_seurat, pattern = "^mt-")
+Late_L3_subset <- subset(Late_L3_seurat, cells = dplyr::filter(Late_metadata, sample == "L3")$cellnames)
+#Late_L3_subset <- subset(Late_L3_subset, subset = nCount_RNA >= 2000)
+
+Late_L5 <- Read10X(data.dir = "filtered_cellranger_output/Late-stage L5/")
+Late_L5_seurat <- CreateSeuratObject(counts = Late_L5, project = "Late_L5", min.features = 150)
+Late_L5_seurat[["percent.mt"]] <- PercentageFeatureSet(Late_L5_seurat, pattern = "^mt-")
+Late_L5_subset <- subset(Late_L5_seurat, cells = dplyr::filter(Late_metadata, sample == "L5")$cellnames)
+#Late_L5_subset <- subset(Late_L5_subset, subset = nCount_RNA >= 2000)
+
+Late_R2L2 <- Read10X(data.dir = "filtered_cellranger_output/Late-stage R2L2/")
+Late_R2L2_seurat <- CreateSeuratObject(counts = Late_R2L2, project = "Late_R2L2", min.features = 150)
+Late_R2L2_seurat[["percent.mt"]] <- PercentageFeatureSet(Late_R2L2_seurat, pattern = "^mt-")
+Late_R2L2_subset <- subset(Late_R2L2_seurat, cells = dplyr::filter(Late_metadata, sample == "R2L2")$cellnames)
+#Late_R2L2_subset <- subset(Late_R2L2_subset, subset = nCount_RNA >= 2000)
+```
+
+
+```{r}
+remove(Early_L2)
+remove(Early_L2_seurat)
+remove(Early_R2L3)
+remove(Early_R2L3_seurat)
+remove(Early_R2L5)
+remove(Early_R2L5_seurat)
+
+remove(Late_L3)
+remove(Late_L3_seurat)
+remove(Late_L5)
+remove(Late_L5_seurat)
+remove(Late_R2L2)
+remove(Late_R2L2_seurat)
+```
+
+
+```{r}
+Early.merged <- merge(x = Early_L2_subset,
+                      y = c(Early_R2L3_subset, Early_R2L5_subset),
+                      add.cell.ids = c("Early_L2", "Early_R2L3", "Early_R2L5"),
+                      project = "Early Tumors")
+Late.merged <- merge(x = Late_L3_subset, 
+                       y = c(Late_L5_subset, Late_R2L2_subset),
+                       add.cell.ids = c("Late_L3", "Late_L5", "Late_R2L2"),
+                       project = "Late Tumors")
+
+Early.merged@meta.data$tissue <- "NA"
+Late.merged@meta.data$tissue <- "NA"
+
+Early.merged@meta.data[Early.merged@meta.data$orig.ident %in% "Early_L2", ]$tissue <- "Early-tumor"
+Early.merged@meta.data[Early.merged@meta.data$orig.ident %in% "Early_R2L3", ]$tissue <- "Early-tumor"
+Early.merged@meta.data[Early.merged@meta.data$orig.ident %in% "Early_R2L5", ]$tissue <- "Early-tumor"
+Late.merged@meta.data[Late.merged@meta.data$orig.ident %in% "Late_L3", ]$tissue <- "Late-tumor"
+Late.merged@meta.data[Late.merged@meta.data$orig.ident %in% "Late_L5", ]$tissue <- "Late-tumor"
+Late.merged@meta.data[Late.merged@meta.data$orig.ident %in% "Late_R2L2", ]$tissue <- "Late-tumor"
+
+#Early_L2.merged[["RNA"]] <- split(Early_L2.merged[["RNA"]], f = Early_L2.merged$tissue)
+#Early_L2.merged
+#table(Tumors.merged$orig.ident)
+```
+
+```{r}
+remove(Early_L2_subset)
+remove(Early_R2L3_subset)
+remove(Early_R2L5_subset)
+
+remove(Late_L3_subset)
+remove(Late_L5_subset)
+remove(Late_R2L2_subset)
+```
+
+
+
+```{r}
+Early.merged[["joined"]] <- JoinLayers(Early.merged[["RNA"]])
+DefaultAssay(Early.merged) <- "joined"
+
+Late.merged[["joined"]] <- JoinLayers(Late.merged[["RNA"]])
+DefaultAssay(Late.merged) <- "joined"
+
+Early.merged <- NormalizeData(Early.merged, normalization.method = "LogNormalize", scale.factor = 1000)
+Late.merged <- NormalizeData(Late.merged, normalization.method = "LogNormalize", scale.factor = 1000)
+
+
+
+
+Early_tumors <-  as.SingleCellExperiment(Early.merged, assay = "joined")
+Early_tumors@colData$orig.ident <- Early_tumors@colData$tissue
+Late_tumors <- as.SingleCellExperiment(Late.merged, assay = "joined")
+Late_tumors@colData$orig.ident <- Late_tumors@colData$tissue
+
+Early_tumors <- project_cycle_space(Early_tumors,
+                               exprs_values = "logcounts",
+                               gname.type = "SYMBOL",
+                               species = "mouse")
+Early_tumors <- estimate_cycle_position(Early_tumors,
+                               exprs_values = "logcounts",
+                               gname.type = "SYMBOL",
+                               species = "mouse")
+
+
+Late_tumors <- project_cycle_space(Late_tumors,
+                             exprs_values = "logcounts",
+                             gname.type = "SYMBOL",
+                             species = "mouse")
+Late_tumors <- estimate_cycle_position(Late_tumors,
+                                exprs_values = "logcounts",
+                                gname.type = "SYMBOL",
+                                species = "mouse")
+
+
+tumors.merged <- merge(x = Early.merged, 
+                       y = Late.merged,
+                       add.cell.ids = c("E", "L"),
+                       project = "BBp53n Tumors")
+
+
+
+tumors.merged[["joined"]] <- JoinLayers(tumors.merged[["RNA"]])
+DefaultAssay(tumors.merged) <- "joined"
+
+tumors.merged <- NormalizeData(tumors.merged, normalization.method = "LogNormalize", scale.factor = 1000)
+
+tumors.merged@assays
+
+Both_tumors <-  as.SingleCellExperiment(tumors.merged, assay = "joined")
+
+Both_tumors@colData$orig.ident <- Both_tumors@colData$tissue
+
+Both_tumors <- project_cycle_space(Both_tumors,
+                               exprs_values = "logcounts",
+                               gname.type = "SYMBOL",
+                               species = "mouse")
+Both_tumors <- estimate_cycle_position(Both_tumors,
+                               exprs_values = "logcounts",
+                               gname.type = "SYMBOL",
+                               species = "mouse")
+```
+
+
+
+```{r}
+plot_ccposition_den(Both_tumors$tricyclePosition,
+                    Both_tumors$orig.ident, 'sample',
+                    bw = 10, fig.title = "tumors Kernel density") +
+  theme_bw(base_size = 14)
+```
+
+```{r}
+plot_ccposition_den(Early_tumors$tricyclePosition,
+                    Early_tumors$orig.ident, 'sample',
+                    type = "circular",
+                    bw = 10, fig.title = "Early_tumors Kernel density") +
+  theme_bw(base_size = 14)
+
+plot_ccposition_den(Late_tumors$tricyclePosition,
+                    Late_tumors$orig.ident, 'sample',
+                    type = "circular",
+                    bw = 10, fig.title = "Late_tumors Kernel density") +
+  theme_bw(base_size = 14)
+
+plot_ccposition_den(Both_tumors$tricyclePosition,
+                    Both_tumors$orig.ident, 'sample',
+                    type = "circular",
+                    bw = 10, fig.title = "tumors Kernel density") +
+  theme_bw(base_size = 14)
+```
+
+
+```{r}
+Early_tumors_data <- as.data.frame(Early_tumors@colData)
+Late_tumors_data <- as.data.frame(Late_tumors@colData)
+
+write.csv(Early_tumors_data, file = "C:/Users/denni/OneDrive/Desktop/Bioinformatics Work/BBp53n scRNAseq/May_2025_Analysis/tricycle/Early_tumors_tricycle_superfiltered.csv")
+write.csv(Late_tumors_data, file = "C:/Users/denni/OneDrive/Desktop/Bioinformatics Work/BBp53n scRNAseq/May_2025_Analysis/tricycle/Late_tumors_tricycle_superfiltered.csv")
+```
+
+
+
+
+
+
+
+
+
+

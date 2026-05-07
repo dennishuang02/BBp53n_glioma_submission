@@ -1,0 +1,149 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+Example of single inferCNV run
+
+```{r}
+library(infercnv)
+
+setwd("C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/ThirdReview/infercnv/")
+
+counts_matrix <- read.delim("Tumors_norm_rawCounts_20k_1.txt")
+colnames(counts_matrix) <- sub("\\.", "-", colnames(counts_matrix))
+
+anno_data <- read.csv("annotation_tumors_norm_20k_1.csv", row.names = "X")
+gene_order_mm39 <- read.delim("https://data.broadinstitute.org/Trinity/CTAT/cnv/mouse_gencode.GRCm39.vM32.basic.annotation.by_gene_name.infercnv_positions", header = FALSE, row.names = "V1")
+
+infercnv_obj = CreateInfercnvObject(raw_counts_matrix=counts_matrix,
+                                    annotations_file=anno_data,
+                                    gene_order_file=gene_order_mm39,
+                                    ref_group_names=c("Glia", "Neuron", "OPC")) 
+
+infercnv_obj = infercnv::run(infercnv_obj,
+                             cutoff=0.1, # cutoff=1 works well for Smart-seq2, and cutoff=0.1 works well for 10x Genomics
+                             out_dir= "C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/ThirdReview/inferCNV/20k_sample_1/", 
+                             cluster_by_groups=TRUE, 
+                             denoise=TRUE,
+                             HMM=TRUE,
+                             write_expr_matrix = FALSE)
+```
+
+
+
+Merging infercnv data with Seurat object
+```{r}
+library(Seurat)
+
+```
+
+```{r}
+setwd("C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/")
+
+nBrain <- Read10X(data.dir = "filtered_cellranger_output/10X_5KadultMouse/5k_mouse_brain_CNIK_3pv3_raw_feature_bc_matrix/")
+nBrain_seurat <- CreateSeuratObject(counts = nBrain, project = "normBrain", min.features = 150)
+nBrain_seurat[["percent.mt"]] <- PercentageFeatureSet(nBrain_seurat, pattern = "^mt-")
+nBrain_subset <- subset(nBrain_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000 & percent.mt < 10)
+
+Early_L2 <- Read10X(data.dir = "filtered_cellranger_output/Early-stage L2/")
+Early_L2_seurat <- CreateSeuratObject(counts = Early_L2, project = "E1", min.features = 150)
+Early_L2_seurat[["percent.mt"]] <- PercentageFeatureSet(Early_L2_seurat, pattern = "^mt-")
+Early_L2_subset <- subset(Early_L2_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Early_R2L3 <- Read10X(data.dir = "filtered_cellranger_output/Early-stage R2L3/")
+Early_R2L3_seurat <- CreateSeuratObject(counts = Early_R2L3, project = "E2", min.features = 150)
+Early_R2L3_seurat[["percent.mt"]] <- PercentageFeatureSet(Early_R2L3_seurat, pattern = "^mt-")
+Early_R2L3_subset <- subset(Early_R2L3_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Early_R2L5 <- Read10X(data.dir = "filtered_cellranger_output/Early-stage R2L5/")
+Early_R2L5_seurat <- CreateSeuratObject(counts = Early_R2L5, project = "E3", min.features = 150)
+Early_R2L5_seurat[["percent.mt"]] <- PercentageFeatureSet(Early_R2L5_seurat, pattern = "^mt-")
+Early_R2L5_subset <- subset(Early_R2L5_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Late_L3 <- Read10X(data.dir = "filtered_cellranger_output/Late-stage L3/")
+Late_L3_seurat <- CreateSeuratObject(counts = Late_L3, project = "L1", min.features = 150)
+Late_L3_seurat[["percent.mt"]] <- PercentageFeatureSet(Late_L3_seurat, pattern = "^mt-")
+Late_L3_subset <- subset(Late_L3_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Late_L5 <- Read10X(data.dir = "filtered_cellranger_output/Late-stage L5/")
+Late_L5_seurat <- CreateSeuratObject(counts = Late_L5, project = "L2", min.features = 150)
+Late_L5_seurat[["percent.mt"]] <- PercentageFeatureSet(Late_L5_seurat, pattern = "^mt-")
+Late_L5_subset <- subset(Late_L5_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Late_R2L2 <- Read10X(data.dir = "filtered_cellranger_output/Late-stage R2L2/")
+Late_R2L2_seurat <- CreateSeuratObject(counts = Late_R2L2, project = "L3", min.features = 150)
+Late_R2L2_seurat[["percent.mt"]] <- PercentageFeatureSet(Late_R2L2_seurat, pattern = "^mt-")
+Late_R2L2_subset <- subset(Late_R2L2_seurat, subset = nFeature_RNA >= 600 & nFeature_RNA <= 6000)
+
+Late_L3_subset <- subset(Late_L3_subset, cells = sample(names(Late_L3_seurat$orig.ident), size = 15000))
+Late_L5_subset <- subset(Late_L5_subset, cells = sample(names(Late_L5_seurat$orig.ident), size = 15000))
+Late_R2L2_subset <- subset(Late_R2L2_subset, cells = sample(names(Late_R2L2_seurat$orig.ident), size = 15000))
+
+nBrain_subset <- subset(nBrain_subset, cells = sample(names(nBrain_subset$orig.ident), size = 5000))
+
+```
+
+```{r}
+remove(Early_L2)
+remove(Early_L2_seurat)
+remove(Early_R2L3)
+remove(Early_R2L3_seurat)
+remove(Early_R2L5)
+remove(Early_R2L5_seurat)
+
+remove(nBrain)
+remove(nBrain_seurat)
+
+remove(Late_L3)
+remove(Late_L3_seurat)
+remove(Late_L5)
+remove(Late_L5_seurat)
+remove(Late_R2L2)
+remove(Late_R2L2_seurat)
+```
+
+
+```{r}
+Tumors.merged <- merge(x = nBrain_subset, 
+                       y = c(Early_L2_subset, Early_R2L3_subset, Early_R2L5_subset, 
+                             Late_L3_subset, Late_L5_subset, Late_R2L2_subset),
+                       add.cell.ids = c("normBrain",
+                                        "E1", "E2", "E3",
+                                        "L1", "L2", "L3"),
+                       project = "BBp53n Tumors")
+
+Tumors.merged@meta.data$tissue <- "NA"
+
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "E1", ]$tissue <- "Early-tumor"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "E2", ]$tissue <- "Early-tumor"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "E3", ]$tissue <- "Early-tumor"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "L1", ]$tissue <- "Late-tumor"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "L2", ]$tissue <- "Late-tumor"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "L3", ]$tissue <- "Late-tumor"
+Tumors.merged@meta.data[Tumors.merged@meta.data$orig.ident %in% "normBrain", ]$tissue <- "Normal"
+
+#filtered_tumor_cells <- read.csv("C:/Users/denni/OneDrive/Desktop/Fronteirs Resubmission/bioinformatics Work/tumors.merged.hbFiltered.csv")$X
+#filter out high Hb cells
+#Tumors.merged <- subset(Tumors.merged, cells = filtered_tumor_cells)
+
+table(Tumors.merged$tissue)
+```
+
+```{r}
+raw_counts <- read.table("C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/inferCNV/Tumors_norm_rawCounts_20k_12162025.txt")
+
+colnames(raw_counts) <- sub("\\.", "-", colnames(raw_counts))
+
+Tumors.subset <- subset(Tumors.merged, cells = colnames(counts_matrix))
+
+
+Tumors.subset = infercnv::add_to_seurat(infercnv_output_path="C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/ThirdReview/infercnv/20k_sample_1/",
+                                     seurat_obj=Tumors.subset, # optional
+                                     top_n = 20
+                                     )
+
+write.csv(Tumors.subset@meta.data, file = "C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/ThirdReview/infercnv/20k_sample_1/tumors_subset_infercnv_mergedata_1.csv")
+```
+
+

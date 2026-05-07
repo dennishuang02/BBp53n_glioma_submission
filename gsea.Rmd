@@ -1,0 +1,208 @@
+---
+title: "R Notebook"
+output: html_notebook
+editor_options: 
+  chunk_output_type: console
+---
+
+
+
+GSEA for Late vs Early tumor cells
+```{r}
+diffExp <- read.csv("LateVsEarly_diffexp_04092026.csv")
+
+library(dplyr)
+diff.table <- filter(diffExp, adj.P.Val <= 0.05)
+
+
+
+
+library(clusterProfiler)
+library(org.Mm.eg.db)
+library(tidyr)
+
+rownames(diff.table)
+
+symbols <- bitr(diff.table$X, fromType = "SYMBOL", toType = "ENTREZID", OrgDb = org.Mm.eg.db, drop = FALSE)
+
+diff.table$SYMBOL <- diff.table$X
+diff.table <- left_join(diff.table, symbols, by = "SYMBOL")
+
+diff.table <- drop_na(diff.table)
+
+geneList <- diff.table[order(diff.table$logFC, decreasing = TRUE), ]$logFC
+names(geneList) <- diff.table[order(diff.table$logFC, decreasing = TRUE), ]$ENTREZID
+
+
+
+LateVSearly_gsea <- gseGO(geneList = geneList,
+                       ont = "BP",
+                       OrgDb = org.Mm.eg.db,
+                       keyType = "ENTREZID",
+                       minGSSize = 10,
+                       maxGSSize = 500,
+                       pvalueCutoff = 0.1)
+LateVSearly_gsea <- setReadable(LateVSearly_gsea, OrgDb = org.Mm.eg.db, keyType = "ENTREZID")
+
+View(as.data.frame(LateVSearly_gsea))
+
+
+write.csv(as.data.frame(LateVSearly_gsea), file = "C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/ThirdReview/lateVSearly_gsea_04102026.csv")
+```
+
+
+
+GSEA for OPClike vs Everything
+```{r}
+setwd("C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/ThirdReview")
+diffExp <- read.csv("OPClikeVSEverything_diffexp_04092026.csv")
+
+library(dplyr)
+diff.table <- filter(diffExp, adj.P.Val <= 0.05)
+
+
+
+
+library(clusterProfiler)
+library(org.Mm.eg.db)
+library(tidyr)
+
+rownames(diff.table)
+
+symbols <- bitr(diff.table$X, fromType = "SYMBOL", toType = "ENTREZID", OrgDb = org.Mm.eg.db, drop = FALSE)
+
+diff.table$SYMBOL <- diff.table$X
+diff.table <- left_join(diff.table, symbols, by = "SYMBOL")
+
+diff.table <- drop_na(diff.table)
+
+geneList <- diff.table[order(diff.table$logFC, decreasing = TRUE), ]$logFC
+names(geneList) <- diff.table[order(diff.table$logFC, decreasing = TRUE), ]$ENTREZID
+
+
+
+OPClike_gsea <- gseGO(geneList = geneList,
+                       ont = "BP",
+                       OrgDb = org.Mm.eg.db,
+                       keyType = "ENTREZID",
+                       minGSSize = 10,
+                       maxGSSize = 500,
+                       pvalueCutoff = 0.1)
+OPClike_gsea <- setReadable(OPClike_gsea, OrgDb = org.Mm.eg.db, keyType = "ENTREZID")
+
+View(as.data.frame(OPClike_gsea))
+
+
+#write.csv(as.data.frame(OPClike_gsea), file = "C:/Users/denni/OneDrive/Desktop/Frontiers Resubmission/bioinformatics work/ThirdReview/OPClike_gsea_04102026.csv")
+```
+
+
+OPClike VS Everything GSEA
+
+GO:0000278	mitotic cell cycle
+GO:0000819	sister chromatid segregation
+GO:1903047	mitotic cell cycle process
+GO:0000070	mitotic sister chromatid segregation
+GO:0007059	chromosome segregation
+
+GO:0019827	stem cell population maintenance
+GO:0072089	stem cell proliferation
+GO:0042063	gliogenesis
+GO:0001944	vasculature development
+
+GO:0003341
+cilium movement
+GO:0060291
+long-term synaptic potentiation
+GO:0099536
+synaptic signaling
+
+```{r}
+desc <- OPClike_gsea[c("GO:0000278",
+                       "GO:1903047",
+                       "GO:0000070",
+                       "GO:0019827",
+                       "GO:0042063",
+                       "GO:0001944",
+                       "GO:0003341",
+                       "GO:0060291",
+                       "GO:0099536"), ]$Description
+#mutate(gsea_BBvsCTRL, qscore = -log(p.adjust, base=10)) %>% 
+#    barplot(x="qscore")
+library(DOSE)
+library(enrichplot)
+library(ggplot2)
+
+
+# Define the palette function
+red_gradient_func <- colorRampPalette(c("mistyrose", "red"))
+
+# Generate 10 specific colors from this gradient
+my_colors <- colorRampPalette(c("#2166AC", "#F7F7F7", "#B2182B"))(10)
+my_colors
+options(enrichplot.colours = my_colors)
+dotplot(OPClike_gsea, x = "NES", showCategory = desc, color = "NES") +
+  theme(panel.background = element_blank(),
+        axis.line = element_line(colour = "black", size = 1.0),
+        axis.ticks = element_line(color = "black", size = 1.5),
+        text = element_text(size = 20),
+        axis.text.y = element_text(size = 12)) +
+#  xlim(-0.5, 4) +
+  ggtitle("OPC-like GSEA")
+
+```
+colorRampPalette(c("#92C5DE", "#F7F7F7", "#F4A582"))(10)
+Late vs Early GSEA
+
+adjpValue <= 0.05
+GO:0006811	monoatomic ion transport
+GO:0055085	transmembrane transport
+GO:0098660	inorganic ion transmembrane transport
+GO:0007059	chromosome segregation
+GO:0006950	response to stress
+GO:0007049	cell cycle
+GO:0022402	cell cycle process
+
+adjpValue <= 0.1
+GO:0000278	mitotic cell cycle
+GO:1903047	mitotic cell cycle process
+GO:0000070	mitotic sister chromatid segregation
+GO:0007059	chromosome segregation
+
+GO:0030334	regulation of cell migration
+GO:0001568	blood vessel development
+GO:0048514	blood vessel morphogenesis
+GO:0001944	vasculature development
+
+GO:0019827	stem cell population maintenance
+
+GO:0099173	postsynapse organization
+GO:0099072	regulation of postsynaptic membrane neurotransmitter receptor levels
+
+```{r}
+desc <- LateVSearly_gsea[c("GO:0006811",
+                       "GO:0055085",
+                       "GO:0098660",
+                       "GO:0007059",
+                        "GO:0006950",
+                       "GO:0007049",
+                       "GO:0022402"), ]$Description
+#mutate(gsea_BBvsCTRL, qscore = -log(p.adjust, base=10)) %>% 
+#    barplot(x="qscore")
+library(DOSE)
+library(enrichplot)
+library(ggplot2)
+
+dotplot(LateVSearly_gsea, x = "NES", showCategory = desc) +
+  scale_fill_gradient(low = "red", high = "#FF6961") +
+  theme(panel.background = element_blank(),
+        axis.line = element_line(colour = "black", size = 1.0),
+        axis.ticks = element_line(color = "black", size = 1.5),
+        text = element_text(size = 25),
+        axis.text.y = element_text(size = 15)) +
+  xlim(-0.5, 3) +
+  ggtitle("Late VS Early Tumors GSEA")
+
+```
+
+
